@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*-firebase-adminsdk-*.json
+
+# Node / Vercel
+node_modules/
+.vercel/
+dist/
+npm-debug.log*
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
