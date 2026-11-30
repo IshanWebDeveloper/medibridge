@@ -1,0 +1,5 @@
+# Never upload local secrets; Vercel gets them from its own env settings.
+.env
+.env.*
+!.env.example
+node_modules
