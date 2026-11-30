@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "847920155382",
+    "project_id": "medibridge-cw2",
+    "storage_bucket": "medibridge-cw2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:847920155382:android:804bd96343e557cc653ad7",
+        "android_client_info": {
+          "package_name": "com.ishanhettiarachchi.medibridge"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCNd7_EzjER3dTgJCrxx8lUFgiZVBwvTDM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
