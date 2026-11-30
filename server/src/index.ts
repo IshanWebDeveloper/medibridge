@@ -34,7 +34,7 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
 app.post('/api/translate', requireAuth, upload.single('file'), async (req, res) => {
   // Step 2: check the inputs.
   const file = req.file;
-  const { type, language } = req.body;
+  const { type } = req.body;
 
   if (!file) {
     res.status(400).json({ error: 'No file uploaded (field name must be "file")' });
@@ -42,10 +42,6 @@ app.post('/api/translate', requireAuth, upload.single('file'), async (req, res) 
   }
   if (type !== 'photo' && type !== 'audio') {
     res.status(400).json({ error: 'type must be "photo" or "audio"' });
-    return;
-  }
-  if (language !== 'en' && language !== 'si' && language !== 'ta') {
-    res.status(400).json({ error: 'language must be "en", "si" or "ta"' });
     return;
   }
   const expectedPrefix = type === 'photo' ? 'image/' : 'audio/';
@@ -56,7 +52,7 @@ app.post('/api/translate', requireAuth, upload.single('file'), async (req, res) 
 
   // Steps 3 and 4: ask Gemini, then check the JSON it returns.
   try {
-    const plan = await translateDocument(file.buffer, file.mimetype, language);
+    const plan = await translateDocument(file.buffer, file.mimetype);
     res.json(plan);
   } catch (err) {
     console.error('Translate failed:', err);
