@@ -1,0 +1,19 @@
+# Keep LF line endings in the repo and working copy on every machine,
+# so Windows (core.autocrlf=true) doesn't warn or rewrite files.
+* text=auto eol=lf
+
+# Windows scripts need CRLF to run
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.jar binary
+*.keystore binary
+*.jks binary
