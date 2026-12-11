@@ -66,6 +66,36 @@ flutter pub get
 flutter run
 ```
 
+## Running the app
+
+Run these from the `app/` folder. List the connected devices and emulators first:
+
+```
+flutter devices
+```
+
+Debug mode (hot reload with `r`, hot restart with `R`, quit with `q`):
+
+```
+flutter run --debug
+flutter run --debug -d <device-id>    # pick a device when more than one is connected
+```
+
+Release mode on a device (no hot reload, real performance, same as the APK):
+
+```
+flutter run --release -d <device-id>
+```
+
+Build the release APK and install it on a connected device:
+
+```
+flutter build apk --release
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+`flutter install` also installs the last built APK on the selected device. Release mode doesn't run on 32-bit x86 emulators; use a real phone or an x86_64 or arm64 emulator.
+
 ## Checks
 
 ```
@@ -74,8 +104,35 @@ flutter test
 dart format --output=none --set-exit-if-changed .
 ```
 
+## Demo data
+
+`../scripts/seed.mjs` fills one account with demo medicines, visits, appointments and dose logs. Run it from the repo root (not `app/`), with Node 18 or later:
+
+```
+pnpm run seed           # add the demo data
+pnpm run seed:reset     # delete all of the account's data, then add the demo data
+pnpm run seed:delete    # delete all of the account's data
+```
+
+It reads the login from environment variables (PowerShell):
+
+```
+$env:SEED_EMAIL = "demo@medibridge.test"
+$env:SEED_PASSWORD = "your-password"
+$env:SEED_NAME = "Demo user"     # optional, used only when the account is created
+```
+
+You can pass `--email`, `--password` and `--name` instead, for example `pnpm run seed:reset --email demo@medibridge.test --password your-password`.
+
+- `seed` and `seed:reset` create the account first if it doesn't exist.
+- `seed:reset` and `seed:delete` ask you to type `yes` first. Add `--yes` to skip the question.
+- The script signs in as that user, so the normal Firestore rules apply and it can only change that account's own data. The login itself is never deleted.
+- Dates are relative to the day you run it. Run `seed:reset` again before a demo or screenshots so today's doses look right.
+
 ## Release build
 
 ```
 flutter build apk --release
 ```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Copy that file to Google Drive to share it.
