@@ -1,15 +1,9 @@
-enum Status { taken, skipped, missed, late }
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+enum Status { due, late, missed, taken, skipped }
 
 class DoseLog {
-  final String id;
-  final String medicationId;
-  final DateTime date;
-  final String time;
-  final Status status;
-  final DateTime loggedAt;
-
   DoseLog({
-    required this.id,
     required this.medicationId,
     required this.date,
     required this.time,
@@ -17,27 +11,34 @@ class DoseLog {
     required this.loggedAt,
   });
 
-  factory DoseLog.fromMap(Map<String, dynamic> map, String id) {
+  final String medicationId;
+  final String date;
+  final String time;
+  final Status status;
+  final DateTime loggedAt;
+
+  String get id => makeId(medicationId, date, time);
+
+  static String makeId(String medicationId, String date, String time) =>
+      '${medicationId}_${date}_$time';
+
+  factory DoseLog.fromMap(Map<String, dynamic> map) {
     return DoseLog(
-      id: id,
       medicationId: map['medicationId'] ?? '',
-      date: (map['date'] as DateTime?)?.toLocal() ?? DateTime.now(),
+      date: map['date'] ?? '',
       time: map['time'] ?? '',
-      status: Status.values.firstWhere(
-        (e) => e.toString() == 'Status.${map['status']}',
-        orElse: () => Status.skipped,
-      ),
-      loggedAt: (map['loggedAt'] as DateTime?)?.toLocal() ?? DateTime.now(),
+      status: map['status'] == 'taken' ? Status.taken : Status.skipped,
+      loggedAt: (map['loggedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
 
   Map<String, dynamic> toMap() {
     return {
-      'id': id,
       'medicationId': medicationId,
       'date': date,
       'time': time,
-      'status': status,
+      'status': status.name,
+      'loggedAt': Timestamp.fromDate(loggedAt),
     };
   }
 }

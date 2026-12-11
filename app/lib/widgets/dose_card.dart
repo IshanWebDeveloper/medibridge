@@ -1,12 +1,9 @@
-import 'package:app/models/dose_log.dart';
 import 'package:flutter/material.dart';
 
+import '../models/dose_log.dart';
 import '../utils/formatters.dart';
 import '../utils/schedule.dart';
 
-/// One dose on Today: the medicine, then either its status chip or the
-/// Skip / Taken buttons. Late and missed doses use the error colours and
-/// also say "Late" or "Missed", so colour is never the only signal.
 class DoseCard extends StatelessWidget {
   const DoseCard({
     super.key,
@@ -100,7 +97,7 @@ class DoseCard extends StatelessWidget {
 
   Widget _trailing(BuildContext context) {
     final log = slot.log;
-    if (slot.status == Status.taken) {
+    if (slot.status == Status.taken && log != null) {
       final at = formatTime(toHhMm(log.loggedAt.hour, log.loggedAt.minute));
       return _StatusChip('Taken $at');
     }
