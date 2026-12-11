@@ -15,7 +15,7 @@ class ProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const AppBarTitle(icon: Icons.person_outline, text: 'Profile'),
+        title: const AppBarTitle(icon: Icons.person, text: 'Profile'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -43,42 +43,35 @@ class ProfileScreen extends ConsumerWidget {
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 32),
-          Card.outlined(
-            child: ListTile(
-              leading: const Icon(Icons.shield_outlined),
-              title: const Text('Your data'),
-              subtitle: const Text(
-                'Photos stay on this phone. Your visits, medicines and '
-                'appointments are stored in your own Firebase account.',
-              ),
+          const ListTile(
+            leading: Icon(Icons.shield),
+            title: Text('Your data'),
+            subtitle: Text('Photos stay on this phone'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('About MediBridge'),
+            subtitle: const Text('Version 1.0.0 · licences'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showAboutDialog(
+              context: context,
+              applicationName: 'MediBridge',
+              applicationVersion: '1.0.0',
+              applicationIcon: const Icon(Icons.medication, size: 40),
+              children: const [
+                Text(
+                  'Explains prescriptions and lab reports in plain English. '
+                  'It is not medical advice.',
+                ),
+              ],
             ),
           ),
-          Card.outlined(
-            child: ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: const Text('About MediBridge'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showAboutDialog(
-                context: context,
-                applicationName: 'MediBridge',
-                applicationVersion: '1.0.0',
-                applicationIcon: const Icon(Icons.medication, size: 40),
-                children: const [
-                  Text(
-                    'Explains prescriptions and lab reports in plain English. '
-                    'It is not medical advice.',
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 32),
-          OutlinedButton.icon(
+          const SizedBox(height: 16),
+          OutlinedButton(
             onPressed: () =>
                 ref.read(authControllerProvider.notifier).signOut(),
             style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
-            icon: const Icon(Icons.logout),
-            label: const Text('Log out'),
+            child: const Text('Log out'),
           ),
         ],
       ),
