@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/visit.dart';
+import '../services/photo_service.dart';
 import 'auth_provider.dart';
 
 final visitsProvider = StreamProvider<List<Visit>>((ref) {
@@ -45,3 +46,5 @@ class VisitActions extends Notifier<void> {
 final visitActionsProvider = NotifierProvider<VisitActions, void>(
   VisitActions.new,
 );
+
+final photoServiceProvider = Provider((ref) => PhotoService());
