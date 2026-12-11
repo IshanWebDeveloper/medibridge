@@ -80,10 +80,8 @@ class Visit {
   final List<PlanMedicine> medicines;
   final DateTime createdAt;
 
-  /// Why the last translation failed; '' when it didn't.
   final String error;
 
-  /// A copy with only the fields that translating changes.
   Visit copyWith({
     String? status,
     String? summary,

@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Takes a photo and keeps a copy in the app's own folder, because the
-/// camera's file is in a cache folder that Android can clear.
 class PhotoService {
   Future<String?> takePhoto() async {
     final picked = await ImagePicker().pickImage(

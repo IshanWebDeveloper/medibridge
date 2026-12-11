@@ -52,9 +52,6 @@ final photoServiceProvider = Provider((ref) => PhotoService());
 
 final apiServiceProvider = Provider((ref) => ApiService());
 
-/// Sends a visit's photo to the proxy and saves the plan on the visit.
-/// The state is the id of the visit being translated, or null, so the
-/// screen can show a spinner and only one translation runs at a time.
 class TranslateController extends Notifier<String?> {
   @override
   String? build() => null;
@@ -83,7 +80,6 @@ class TranslateController extends Notifier<String?> {
     } on TranslateException catch (e) {
       actions.save(visit.copyWith(status: 'failed', error: e.message));
     } catch (e) {
-      // A file that can't be read, or a reply in an unexpected shape.
       actions.save(
         visit.copyWith(status: 'failed', error: "Couldn't read this photo"),
       );

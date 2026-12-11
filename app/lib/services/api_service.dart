@@ -1,8 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// The error the screen shows when a translation fails. The provider catches
-/// this, so it never needs to import Dio.
 class TranslateException implements Exception {
   TranslateException(this.message);
 
@@ -12,9 +10,6 @@ class TranslateException implements Exception {
   String toString() => message;
 }
 
-/// The only code that calls the proxy. The Gemini key stays on the server;
-/// the app sends the user's Firebase ID token so only logged-in users can
-/// use it.
 class ApiService {
   final _dio = Dio(
     BaseOptions(
@@ -24,8 +19,6 @@ class ApiService {
     ),
   );
 
-  /// Sends the photo to POST /api/translate and returns the plan as a map:
-  /// summary, medicines[], watchFor[], questions[].
   Future<Map<String, dynamic>> translate(String photoPath) async {
     final token = await FirebaseAuth.instance.currentUser?.getIdToken();
     if (token == null) {
@@ -47,8 +40,6 @@ class ApiService {
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       final data = response.data;
-      // Check the answer has the parts the screen needs (an invalid response
-      // is treated like a failed read).
       if (data is! Map<String, dynamic> ||
           data['summary'] is! String ||
           data['medicines'] is! List) {
@@ -63,7 +54,6 @@ class ApiService {
       if (code == 413) {
         throw TranslateException('The photo is too large');
       }
-      // Timeout, no internet, or 401.
       throw TranslateException("The AI service didn't respond");
     }
   }

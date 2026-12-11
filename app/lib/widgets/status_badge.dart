@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Status chip for a visit (To translate / Ready / Failed / Typed in) and a
-/// medicine (Active / Draft). It shows an icon and text as well as colour,
-/// so it doesn't rely on colour alone.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status});
 

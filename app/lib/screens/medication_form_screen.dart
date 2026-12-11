@@ -8,8 +8,6 @@ import '../utils/validators.dart';
 import '../widgets/app_bar_title.dart';
 import '../widgets/time_chips_field.dart';
 
-/// One screen for add (id == null) and edit (id given). [prefill] fills
-/// in a new medicine from a translated visit; the user still adds the times.
 class MedicationFormScreen extends ConsumerStatefulWidget {
   const MedicationFormScreen({super.key, this.id, this.prefill});
 

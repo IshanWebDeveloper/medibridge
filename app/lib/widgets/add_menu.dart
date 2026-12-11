@@ -12,10 +12,7 @@ class AddMenuOption {
   final VoidCallback onTap;
 }
 
-/// Material 3 FAB menu (Figma 05a, 07a, 09a): the + turns into a close
-/// button and the options appear as pill buttons stacked above it.
 Future<void> showAddMenu(BuildContext context, List<AddMenuOption> options) {
-  // Where the + button is on screen, so the menu opens right on top of it.
   final box = context.findRenderObject() as RenderBox;
   final fabTopLeft = box.localToGlobal(Offset.zero);
   final screen = MediaQuery.sizeOf(context);
@@ -85,8 +82,6 @@ class AddMenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FloatingActionButton(
-      // The tabs stay alive side by side, so three FABs would share the
-      // default hero tag and clash when a page is pushed.
       heroTag: null,
       tooltip: 'Add',
       onPressed: () => showAddMenu(context, options),

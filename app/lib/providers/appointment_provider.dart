@@ -18,7 +18,6 @@ class AppointmentActions extends Notifier<void> {
   void delete(String id) =>
       ref.read(firestoreServiceProvider).deleteAppointment(id);
 
-  /// Adds a question (for example one the AI suggested) to an appointment.
   void addQuestion(Appointment appointment, String text) {
     final questions = [
       ...appointment.questions,

@@ -439,9 +439,6 @@ class _ReadySection extends ConsumerWidget {
   }
 }
 
-/// "Add to my medicines" under a scanned medicine. It opens the medicine
-/// form filled in from the plan, because the user still has to choose the
-/// times. Once saved, it shows "In your medicines" instead.
 class _AddToMedicines extends StatelessWidget {
   const _AddToMedicines({
     required this.visit,
@@ -498,8 +495,6 @@ class _AddToMedicines extends StatelessWidget {
   }
 }
 
-/// The 3 suggested questions, each with a button that copies it to the
-/// next appointment.
 class _QuestionsSection extends ConsumerWidget {
   const _QuestionsSection(this.visit);
 
@@ -562,7 +557,6 @@ class _QuestionsSection extends ConsumerWidget {
     String question,
     Appointment? next,
   ) {
-    // Worked out from the appointment itself, so it is right after a restart.
     final added = next != null && next.questions.any((q) => q.text == question);
     return OutlinedButton(
       onPressed: added ? null : () => _add(context, ref, question, next),

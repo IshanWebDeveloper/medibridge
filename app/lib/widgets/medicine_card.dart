@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/visit.dart';
 
-/// One medicine from the AI plan. Tap to open "What it's for", "How to take
-/// it" and "Common side effects". [footer] holds the Edit and Confirm buttons.
 class MedicineCard extends StatelessWidget {
   const MedicineCard({super.key, required this.medicine, this.footer});
 

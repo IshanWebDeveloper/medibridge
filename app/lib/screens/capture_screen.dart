@@ -11,8 +11,6 @@ import '../widgets/app_drawer.dart';
 import '../widgets/date_field.dart';
 import '../widgets/tab_app_bar.dart';
 
-/// Takes a photo of a prescription or lab report and saves it as a visit
-/// waiting to be translated. Works offline.
 class CaptureScreen extends ConsumerStatefulWidget {
   const CaptureScreen({super.key, this.kind = 'prescription'});
 
