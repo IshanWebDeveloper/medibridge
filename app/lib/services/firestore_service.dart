@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/appointment.dart';
 import '../models/medication.dart';
 import '../models/visit.dart';
+import '../models/dose_log.dart';
 
 /// The only code that talks to Firestore. Everything lives under
 /// users/{uid}, so one security rule protects all of it.
@@ -27,6 +28,27 @@ class FirestoreService {
           .map((doc) => Medication.fromMap(doc.data(), doc.id))
           .toList();
     });
+  }
+
+  Stream<List<DoseLog>> watchDoseLogs(String dateKey) {
+    if (_uid == null) return const Stream.empty();
+    return _col('doseLogs')
+        .where('dateKey', isEqualTo: dateKey)
+        .orderBy('time')
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs
+              .map((doc) => DoseLog.fromMap(doc.data(), doc.id))
+              .toList();
+        });
+  }
+
+  void saveDoseLog(DoseLog doseLog) {
+    if (doseLog.id.isEmpty) {
+      _col('doseLogs').add(doseLog.toMap());
+    } else {
+      _col('doseLogs').doc(doseLog.id).set(doseLog.toMap());
+    }
   }
 
   void saveMedication(Medication med) {
