@@ -276,7 +276,14 @@ class _FailedSection extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final online = ref.watch(onlineProvider).value ?? true;
-    final canRetry = online && translatingId == null;
+    final hasPhoto =
+        visit.localPath != null && File(visit.localPath!).existsSync();
+    final canRetry = online && hasPhoto && translatingId == null;
+
+    String retryHint =
+        'Same photo. Best when the internet or the AI service had a problem.';
+    if (!hasPhoto) retryHint = 'The photo is not on this phone.';
+    if (!online) retryHint = 'Connect to the internet first.';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -311,10 +318,7 @@ class _FailedSection extends ConsumerWidget {
         _FixOption(
           icon: Icons.refresh,
           title: 'Try again',
-          subtitle: online
-              ? 'Same photo. Best when the internet or the AI service had '
-                    'a problem.'
-              : 'Connect to the internet first.',
+          subtitle: retryHint,
           onTap: canRetry
               ? () => ref
                     .read(translateControllerProvider.notifier)
