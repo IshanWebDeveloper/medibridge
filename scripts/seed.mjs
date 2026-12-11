@@ -19,24 +19,50 @@ function parseArgs(argv) {
     if (argv[i] === '--yes') args.yes = true;
     else if (argv[i] === '--email') args.email = argv[++i];
     else if (argv[i] === '--password') args.password = argv[++i];
+    else if (argv[i] === '--name') args.name = argv[++i];
   }
+  args.name ??= process.env.SEED_NAME ?? 'Demo user';
   args.email ??= process.env.SEED_EMAIL;
   args.password ??= process.env.SEED_PASSWORD;
   return args;
 }
 
-async function signIn(apiKey, email, password) {
-  const res = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, returnSecureToken: true }),
-    },
-  );
+async function authCall(apiKey, method, payload) {
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, returnSecureToken: true }),
+  });
   const body = await res.json();
-  if (!res.ok) throw new Error(`Sign-in failed: ${body.error?.message ?? res.status}`);
-  return { token: body.idToken, uid: body.localId, name: body.displayName ?? '' };
+  return { ok: res.ok, body, error: body.error?.message ?? String(res.status) };
+}
+
+async function signIn(apiKey, email, password) {
+  const res = await authCall(apiKey, 'signInWithPassword', { email, password });
+  if (!res.ok) return { error: res.error };
+  return { token: res.body.idToken, uid: res.body.localId, name: res.body.displayName ?? '' };
+}
+
+async function createAccount(apiKey, email, password, name) {
+  const res = await authCall(apiKey, 'signUp', { email, password });
+  if (!res.ok) {
+    if (res.error === 'EMAIL_EXISTS') throw new Error(`${email} already exists, but the password is wrong.`);
+    throw new Error(`Could not create ${email}: ${res.error}`);
+  }
+  const update = await authCall(apiKey, 'update', { idToken: res.body.idToken, displayName: name });
+  if (!update.ok) throw new Error(`Could not set the name: ${update.error}`);
+  return { token: update.body.idToken ?? res.body.idToken, uid: res.body.localId, name };
+}
+
+async function signInOrCreate(apiKey, args) {
+  const user = await signIn(apiKey, args.email, args.password);
+  if (!user.error) return user;
+  const notFound = ['INVALID_LOGIN_CREDENTIALS', 'EMAIL_NOT_FOUND'].includes(user.error);
+  if (!notFound || args.command === 'delete') throw new Error(`Sign-in failed: ${user.error}`);
+  console.log(`Could not sign in as ${args.email}, trying to create the account.`);
+  const created = await createAccount(apiKey, args.email, args.password, args.name);
+  console.log(`Created ${args.email} with the name "${args.name}".`);
+  return created;
 }
 
 function toValue(v) {
@@ -350,8 +376,9 @@ async function main() {
   if (!commands.includes(args.command) || !args.email || !args.password) {
     console.log(
       'Usage: node scripts/seed.mjs <populate|reset|delete> [--yes]\n' +
-        '       [--email <email> --password <password>]\n' +
-        'Or set SEED_EMAIL and SEED_PASSWORD instead of the flags.\n\n' +
+        '       [--email <email> --password <password>] [--name <name>]\n' +
+        'Or set SEED_EMAIL, SEED_PASSWORD and SEED_NAME instead of the flags.\n' +
+        'populate and reset create the account first if it does not exist.\n\n' +
         '  populate  add the demo data (overwrites the demo documents only)\n' +
         '  reset     delete all of this user\'s data, then add the demo data\n' +
         '  delete    delete all of this user\'s data',
@@ -361,7 +388,7 @@ async function main() {
   }
 
   const { apiKey, projectId } = readFirebaseOptions();
-  const { token, uid, name } = await signIn(apiKey, args.email, args.password);
+  const { token, uid, name } = await signInOrCreate(apiKey, args);
   console.log(`Signed in as ${args.email} (${uid}) on ${projectId}.`);
   const db = firestore(projectId, token, uid);
 
