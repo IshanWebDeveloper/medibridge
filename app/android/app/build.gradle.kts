@@ -9,13 +9,10 @@ plugins {
 
 android {
     namespace = "com.ishanhettiarachchi.medibridge"
-    // flutter_local_notifications needs compileSdk 37 (Flutter's default is 36).
-    compileSdk = 37
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        // Needed by flutter_local_notifications (java.time on older Android).
-        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -52,8 +49,4 @@ kotlin {
 
 flutter {
     source = "../.."
-}
-
-dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
