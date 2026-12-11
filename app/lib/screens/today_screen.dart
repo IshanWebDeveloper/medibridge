@@ -11,6 +11,7 @@ import '../utils/formatters.dart';
 import '../utils/schedule.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/dose_card.dart';
+import '../widgets/dose_skeleton.dart';
 import '../widgets/state_views.dart';
 import '../widgets/tab_app_bar.dart';
 import '../widgets/week_strip.dart';
@@ -67,81 +68,95 @@ class TodayScreen extends ConsumerWidget {
     return Scaffold(
       appBar: const TabAppBar(icon: Icons.today, title: 'Today'),
       drawer: const AppDrawer(),
-      body: schedule.when(
-        loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(
-          message: "Couldn't load your doses",
-          onRetry: () => ref.invalidate(medicationsProvider),
-        ),
-        data: (byTime) {
-          final times = byTime.keys.toList()..sort();
-          final slots = [for (final time in times) ...byTime[time]!];
-          final taken = slots.where((s) => s.status == Status.taken).length;
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            children: [
-              WeekStrip(
-                selected: day,
-                onSelected: dateNotifier.select,
-                onToday: dateNotifier.today,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        children: [
+          WeekStrip(
+            selected: day,
+            onSelected: dateNotifier.select,
+            onToday: dateNotifier.today,
+          ),
+          const SizedBox(height: 10),
+          if (isToday) const _NextAppointmentCard(),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: schedule.when(
+              loading: () => const DoseSkeleton(key: ValueKey('loading')),
+              error: (error, _) => ErrorView(
+                message: "Couldn't load your doses",
+                onRetry: () {
+                  ref.invalidate(medicationsProvider);
+                  ref.invalidate(dayLogsProvider);
+                },
               ),
-              const SizedBox(height: 10),
-              if (isToday) const _NextAppointmentCard(),
-              if (isPast && slots.isNotEmpty)
-                Text(
-                  '${DateFormat('EEE d MMM').format(day)} · '
-                  '$taken of ${slots.length} doses taken',
-                  style: text.bodyMedium?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              if (times.isEmpty)
-                EmptyView(
-                  icon: Icons.medication_outlined,
-                  message: isToday
-                      ? 'Nothing to take today'
-                      : 'Nothing to take on this day',
-                  actionLabel: 'Scan a prescription',
-                  actionIcon: Icons.photo_camera,
-                  onAction: () => context.go('/capture'),
-                ),
-              for (final time in times) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 10),
-                  child: Text(
-                    formatTime(time),
-                    style: text.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                for (final slot in byTime[time]!)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: DoseCard(
-                      slot: slot,
-                      onTaken: isToday
-                          ? () => actions.log(slot, Status.taken)
-                          : null,
-                      onSkipped: isToday
-                          ? () => actions.log(slot, Status.skipped)
-                          : null,
-                      onTap: isPast
-                          ? () => _fixDose(context, actions, slot)
-                          : null,
-                    ),
-                  ),
-              ],
-              if (!isToday && times.isNotEmpty)
-                Text(
-                  'Tap a dose to fix a mistake. Future days are view-only.',
-                  style: text.bodySmall,
-                ),
-            ],
-          );
-        },
+              data: (byTime) {
+                final times = byTime.keys.toList()..sort();
+                final slots = [for (final time in times) ...byTime[time]!];
+                final taken = slots
+                    .where((s) => s.status == Status.taken)
+                    .length;
+
+                return Column(
+                  key: ValueKey(day),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (isPast && slots.isNotEmpty)
+                      Text(
+                        '${DateFormat('EEE d MMM').format(day)} · '
+                        '$taken of ${slots.length} doses taken',
+                        style: text.bodyMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    if (times.isEmpty)
+                      EmptyView(
+                        icon: Icons.medication_outlined,
+                        message: isToday
+                            ? 'Nothing to take today'
+                            : 'Nothing to take on this day',
+                        actionLabel: 'Scan a prescription',
+                        actionIcon: Icons.photo_camera,
+                        onAction: () => context.go('/capture'),
+                      ),
+                    for (final time in times) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 10),
+                        child: Text(
+                          formatTime(time),
+                          style: text.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      for (final slot in byTime[time]!)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: DoseCard(
+                            slot: slot,
+                            onTaken: isToday
+                                ? () => actions.log(slot, Status.taken)
+                                : null,
+                            onSkipped: isToday
+                                ? () => actions.log(slot, Status.skipped)
+                                : null,
+                            onTap: isPast
+                                ? () => _fixDose(context, actions, slot)
+                                : null,
+                          ),
+                        ),
+                    ],
+                    if (!isToday && times.isNotEmpty)
+                      Text(
+                        'Tap a dose to fix a mistake. Future days are view-only.',
+                        style: text.bodySmall,
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

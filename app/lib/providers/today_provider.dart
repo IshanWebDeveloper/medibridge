@@ -29,15 +29,24 @@ final dayScheduleProvider = Provider<AsyncValue<Map<String, List<DoseSlot>>>>((
   ref,
 ) {
   final day = ref.watch(selectedDateProvider);
-  final logs = ref.watch(dayLogsProvider).value ?? [];
-  return ref.watch(medicationsProvider).whenData((meds) {
-    return buildDaySchedule(
+  final logs = ref.watch(dayLogsProvider);
+  final meds = ref.watch(medicationsProvider);
+
+  if (logs.hasError) return AsyncError(logs.error!, logs.stackTrace!);
+  if (logs.isLoading || !meds.hasValue) {
+    return meds.hasError
+        ? AsyncError(meds.error!, meds.stackTrace!)
+        : const AsyncLoading();
+  }
+
+  return AsyncData(
+    buildDaySchedule(
       day: day,
-      meds: meds,
-      logs: logs,
+      meds: meds.value!,
+      logs: logs.value!,
       now: DateTime.now(),
-    );
-  });
+    ),
+  );
 });
 
 class DoseActions extends Notifier<void> {
