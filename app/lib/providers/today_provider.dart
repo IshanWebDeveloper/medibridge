@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/dose_log.dart';
@@ -6,20 +7,38 @@ import '../utils/schedule.dart';
 import 'auth_provider.dart';
 import 'medication_provider.dart';
 
-final todayLogsProvider = StreamProvider<List<DoseLog>>((ref) {
-  final today = dateKey(DateTime.now());
-  return ref.watch(firestoreServiceProvider).watchDoseLogs(today);
+class SelectedDate extends Notifier<DateTime> {
+  @override
+  DateTime build() => DateUtils.dateOnly(DateTime.now());
+
+  void select(DateTime day) => state = DateUtils.dateOnly(day);
+
+  void today() => state = DateUtils.dateOnly(DateTime.now());
+}
+
+final selectedDateProvider = NotifierProvider<SelectedDate, DateTime>(
+  SelectedDate.new,
+);
+
+final dayLogsProvider = StreamProvider<List<DoseLog>>((ref) {
+  final day = ref.watch(selectedDateProvider);
+  return ref.watch(firestoreServiceProvider).watchDoseLogs(dateKey(day));
 });
 
-final todayScheduleProvider = Provider<AsyncValue<Map<String, List<DoseSlot>>>>(
-  (ref) {
-    final logs = ref.watch(todayLogsProvider).value ?? [];
-    return ref.watch(medicationsProvider).whenData((meds) {
-      final now = DateTime.now();
-      return buildDaySchedule(day: now, meds: meds, logs: logs, now: now);
-    });
-  },
-);
+final dayScheduleProvider = Provider<AsyncValue<Map<String, List<DoseSlot>>>>((
+  ref,
+) {
+  final day = ref.watch(selectedDateProvider);
+  final logs = ref.watch(dayLogsProvider).value ?? [];
+  return ref.watch(medicationsProvider).whenData((meds) {
+    return buildDaySchedule(
+      day: day,
+      meds: meds,
+      logs: logs,
+      now: DateTime.now(),
+    );
+  });
+});
 
 class DoseActions extends Notifier<void> {
   @override

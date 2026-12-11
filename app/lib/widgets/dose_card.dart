@@ -8,79 +8,89 @@ class DoseCard extends StatelessWidget {
   const DoseCard({
     super.key,
     required this.slot,
-    required this.onTaken,
-    required this.onSkipped,
-    this.readOnly = false,
+    this.onTaken,
+    this.onSkipped,
+    this.onTap,
   });
 
   final DoseSlot slot;
-  final VoidCallback onTaken;
-  final VoidCallback onSkipped;
-  final bool readOnly;
+  final VoidCallback? onTaken;
+  final VoidCallback? onSkipped;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final med = slot.med;
-    final warning = slot.status == Status.late || slot.status == Status.missed;
-    final textColor = warning ? scheme.onErrorContainer : null;
+    final late = slot.status == Status.late;
     final details = [
       med.dose,
       med.amount,
       med.instructions,
     ].where((s) => s.isNotEmpty).join(' · ');
 
-    return Card(
-      color: warning ? scheme.errorContainer : null,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: warning
-                  ? scheme.surface
-                  : scheme.primaryContainer,
-              child: Icon(
-                Icons.medication,
-                color: warning ? scheme.error : scheme.onPrimaryContainer,
+    return Material(
+      color: late ? scheme.errorContainer : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: late
+                    ? scheme.surfaceContainerLowest
+                    : scheme.primaryContainer,
+                child: Icon(
+                  Icons.medication,
+                  color: late ? scheme.error : scheme.onPrimaryContainer,
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    med.name,
-                    style: text.titleMedium?.copyWith(color: textColor),
-                  ),
-                  if (details.isNotEmpty)
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      details,
-                      style: text.bodySmall?.copyWith(color: textColor),
-                    ),
-                  if (warning)
-                    Text(
-                      _warningText(),
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.error,
-                        fontWeight: FontWeight.bold,
+                      med.name,
+                      style: text.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: late ? scheme.onErrorContainer : null,
                       ),
                     ),
-                ],
+                    if (details.isNotEmpty)
+                      Text(
+                        details,
+                        style: text.bodySmall?.copyWith(
+                          color: late
+                              ? scheme.onErrorContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (late)
+                      Text(
+                        _overdue(),
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onErrorContainer,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            _trailing(context),
-          ],
+              const SizedBox(width: 10),
+              _trailing(context),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  String _warningText() {
-    if (slot.status == Status.missed) return 'Missed';
+  String _overdue() {
     final parts = slot.time.split(':');
     final now = DateTime.now();
     final due = DateTime(
@@ -96,23 +106,41 @@ class DoseCard extends StatelessWidget {
   }
 
   Widget _trailing(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final log = slot.log;
+
     if (slot.status == Status.taken && log != null) {
       final at = formatTime(toHhMm(log.loggedAt.hour, log.loggedAt.minute));
-      return _StatusChip('Taken $at');
+      return _Chip(
+        'Taken $at',
+        scheme.secondaryContainer,
+        scheme.onSecondaryContainer,
+      );
     }
-    if (slot.status == Status.skipped) return const _StatusChip('Skipped');
-    if (readOnly) return const SizedBox.shrink();
+    if (slot.status == Status.skipped) {
+      return _Chip(
+        'Skipped',
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+      );
+    }
+    if (slot.status == Status.missed) {
+      return _Chip('Missed', scheme.errorContainer, scheme.onErrorContainer);
+    }
+    if (onTaken == null || onSkipped == null) return const SizedBox.shrink();
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton.outlined(
           tooltip: 'Skip',
+          style: IconButton.styleFrom(
+            side: BorderSide(color: scheme.outline, width: 1.5),
+          ),
           onPressed: onSkipped,
           icon: const Icon(Icons.close),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         IconButton.filled(
           tooltip: 'Taken',
           onPressed: onTaken,
@@ -123,24 +151,25 @@ class DoseCard extends StatelessWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip(this.label);
+class _Chip extends StatelessWidget {
+  const _Chip(this.label, this.background, this.foreground);
 
   final String label;
+  final Color background;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
+        color: background,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(color: scheme.onSecondaryContainer),
+            ?.copyWith(color: foreground),
       ),
     );
   }

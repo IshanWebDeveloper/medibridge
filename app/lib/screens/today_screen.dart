@@ -1,24 +1,68 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../models/dose_log.dart';
 import '../providers/appointment_provider.dart';
 import '../providers/medication_provider.dart';
 import '../providers/today_provider.dart';
-import '../providers/visit_provider.dart';
 import '../utils/formatters.dart';
+import '../utils/schedule.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/dose_card.dart';
 import '../widgets/state_views.dart';
 import '../widgets/tab_app_bar.dart';
+import '../widgets/week_strip.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
 
+  Future<void> _fixDose(
+    BuildContext context,
+    DoseActions actions,
+    DoseSlot slot,
+  ) async {
+    final status = await showModalBottomSheet<Status>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                '${slot.med.name} · ${formatTime(slot.time)}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.check),
+              title: const Text('Taken'),
+              onTap: () => Navigator.pop(context, Status.taken),
+            ),
+            ListTile(
+              leading: const Icon(Icons.close),
+              title: const Text('Skipped'),
+              onTap: () => Navigator.pop(context, Status.skipped),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (status != null) actions.log(slot, status);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final schedule = ref.watch(todayScheduleProvider);
+    final schedule = ref.watch(dayScheduleProvider);
+    final day = ref.watch(selectedDateProvider);
+    final dateNotifier = ref.read(selectedDateProvider.notifier);
+    final actions = ref.read(doseActionsProvider.notifier);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final isToday = DateUtils.isSameDay(day, today);
+    final isPast = day.isBefore(today);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: const TabAppBar(icon: Icons.today, title: 'Today'),
@@ -31,41 +75,70 @@ class TodayScreen extends ConsumerWidget {
         ),
         data: (byTime) {
           final times = byTime.keys.toList()..sort();
-          final actions = ref.read(doseActionsProvider.notifier);
+          final slots = [for (final time in times) ...byTime[time]!];
+          final taken = slots.where((s) => s.status == Status.taken).length;
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             children: [
-              Text(
-                formatDate(DateTime.now()),
-                style: Theme.of(context).textTheme.titleMedium,
+              WeekStrip(
+                selected: day,
+                onSelected: dateNotifier.select,
+                onToday: dateNotifier.today,
               ),
-              const SizedBox(height: 8),
-              const _NextAppointmentCard(),
-              const _ToTranslateCard(),
+              const SizedBox(height: 10),
+              if (isToday) const _NextAppointmentCard(),
+              if (isPast && slots.isNotEmpty)
+                Text(
+                  '${DateFormat('EEE d MMM').format(day)} · '
+                  '$taken of ${slots.length} doses taken',
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               if (times.isEmpty)
                 EmptyView(
                   icon: Icons.medication_outlined,
-                  message: 'Nothing to take today',
+                  message: isToday
+                      ? 'Nothing to take today'
+                      : 'Nothing to take on this day',
                   actionLabel: 'Scan a prescription',
                   actionIcon: Icons.photo_camera,
                   onAction: () => context.go('/capture'),
                 ),
               for (final time in times) ...[
                 Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 8),
+                  padding: const EdgeInsets.only(top: 10, bottom: 10),
                   child: Text(
                     formatTime(time),
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: text.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
                 for (final slot in byTime[time]!)
-                  DoseCard(
-                    slot: slot,
-                    onTaken: () => actions.log(slot, Status.taken),
-                    onSkipped: () => actions.log(slot, Status.skipped),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: DoseCard(
+                      slot: slot,
+                      onTaken: isToday
+                          ? () => actions.log(slot, Status.taken)
+                          : null,
+                      onSkipped: isToday
+                          ? () => actions.log(slot, Status.skipped)
+                          : null,
+                      onTap: isPast
+                          ? () => _fixDose(context, actions, slot)
+                          : null,
+                    ),
                   ),
               ],
+              if (!isToday && times.isNotEmpty)
+                Text(
+                  'Tap a dose to fix a mistake. Future days are view-only.',
+                  style: text.bodySmall,
+                ),
             ],
           );
         },
@@ -95,14 +168,20 @@ class _NextAppointmentCard extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final color = scheme.onSecondaryContainer;
+    final details = [
+      DateFormat('d MMM').format(next.dateTime),
+      DateFormat.jm().format(next.dateTime),
+      next.place,
+    ].where((s) => s.isNotEmpty).join(' · ');
 
-    return Card(
+    return Material(
       color: scheme.secondaryContainer,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
         onTap: () => context.push('/appointments/${next.id}/edit'),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
               Icon(Icons.event, color: color),
@@ -115,21 +194,20 @@ class _NextAppointmentCard extends ConsumerWidget {
                       'Next: ${next.doctorName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium?.copyWith(color: color),
+                      style: text.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: color,
+                      ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
-                      [
-                        formatDateTime(next.dateTime),
-                        next.place,
-                      ].where((s) => s.isNotEmpty).join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      details,
                       style: text.bodySmall?.copyWith(color: color),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 16),
               Text(
                 _howSoon(next.dateTime),
                 style: text.labelLarge?.copyWith(color: color),
@@ -137,31 +215,6 @@ class _NextAppointmentCard extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ToTranslateCard extends ConsumerWidget {
-  const _ToTranslateCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final visits = ref.watch(visitsProvider).value ?? [];
-    final count = visits.where((v) => v.status == 'waiting').length;
-    if (count == 0) return const SizedBox.shrink();
-
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      color: scheme.tertiaryContainer,
-      child: ListTile(
-        leading: Icon(Icons.schedule, color: scheme.onTertiaryContainer),
-        title: Text(
-          count == 1 ? '1 visit to translate' : '$count visits to translate',
-          style: TextStyle(color: scheme.onTertiaryContainer),
-        ),
-        trailing: Icon(Icons.chevron_right, color: scheme.onTertiaryContainer),
-        onTap: () => context.go('/visits'),
       ),
     );
   }
