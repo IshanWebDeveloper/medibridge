@@ -14,3 +14,7 @@ final darkTheme = ThemeData(
     brightness: Brightness.dark,
   ),
 );
+
+const warningContainer = Color(0x33D7C223);
+const onWarningContainerLight = Color(0xFF241A00);
+const onWarningContainerDark = Color(0xFFFFE08A);

@@ -8,10 +8,10 @@ import '../providers/auth_provider.dart';
 import '../screens/appointment_form_screen.dart';
 import '../screens/appointments_screen.dart';
 import '../screens/capture_screen.dart';
-import '../screens/coming_soon_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/medication_form_screen.dart';
 import '../screens/medications_screen.dart';
+import '../screens/profile_screen.dart';
 import '../screens/register_screen.dart';
 import '../screens/shell_screen.dart';
 import '../screens/today_screen.dart';
@@ -143,41 +143,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       GoRoute(
         path: '/profile',
-        builder: (context, state) => const ComingSoonScreen(
-          icon: Icons.person_outline,
-          title: 'Profile',
-        ),
-      ),
-      GoRoute(
-        path: '/reminders',
-        builder: (context, state) => const ComingSoonScreen(
-          icon: Icons.notifications_outlined,
-          title: 'Reminders',
-        ),
-      ),
-      GoRoute(
-        path: '/settings',
-        builder: (context, state) => const ComingSoonScreen(
-          icon: Icons.settings_outlined,
-          title: 'Settings',
-        ),
-      ),
-      GoRoute(
-        path: '/help',
-        builder: (context, state) =>
-            const ComingSoonScreen(icon: Icons.help_outline, title: 'Help'),
-      ),
-      GoRoute(
-        path: '/about',
-        builder: (context, state) =>
-            const ComingSoonScreen(icon: Icons.info_outline, title: 'About'),
-      ),
-      GoRoute(
-        path: '/privacy',
-        builder: (context, state) => const ComingSoonScreen(
-          icon: Icons.shield_outlined,
-          title: 'Privacy policy',
-        ),
+        builder: (context, state) => const ProfileScreen(),
       ),
     ],
   );

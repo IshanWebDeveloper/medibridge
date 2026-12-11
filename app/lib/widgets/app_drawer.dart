@@ -49,16 +49,6 @@ class AppDrawer extends ConsumerWidget {
           ),
         ),
         _item(Icons.person_outline, 'Profile', () => open('/profile')),
-        _item(
-          Icons.notifications_outlined,
-          'Reminders',
-          () => open('/reminders'),
-        ),
-        _item(Icons.settings_outlined, 'Settings', () => open('/settings')),
-        const Divider(indent: 28, endIndent: 28),
-        _item(Icons.help_outline, 'Help', () => open('/help')),
-        _item(Icons.info_outline, 'About', () => open('/about')),
-        _item(Icons.shield_outlined, 'Privacy policy', () => open('/privacy')),
         const Divider(indent: 28, endIndent: 28),
         _item(Icons.logout, 'Log out', () {
           Navigator.of(context).pop();
