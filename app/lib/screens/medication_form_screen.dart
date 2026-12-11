@@ -8,11 +8,13 @@ import '../utils/validators.dart';
 import '../widgets/app_bar_title.dart';
 import '../widgets/time_chips_field.dart';
 
-/// One screen for add (id == null) and edit (id given).
+/// One screen for add (id == null) and edit (id given). [prefill] fills
+/// in a new medicine from a translated visit; the user still adds the times.
 class MedicationFormScreen extends ConsumerStatefulWidget {
-  const MedicationFormScreen({super.key, this.id});
+  const MedicationFormScreen({super.key, this.id, this.prefill});
 
   final String? id;
+  final Medication? prefill;
 
   @override
   ConsumerState<MedicationFormScreen> createState() =>
@@ -36,7 +38,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
     super.initState();
     final meds = ref.read(medicationsProvider).value ?? [];
     _existing = meds.where((m) => m.id == widget.id).firstOrNull;
-    final med = _existing;
+    final med = _existing ?? widget.prefill;
     if (med != null) {
       _name.text = med.name;
       _purpose.text = med.purpose;
@@ -72,7 +74,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
       instructions: _instructions.text.trim(),
       times: _times,
       startDate: existing?.startDate ?? DateUtils.dateOnly(DateTime.now()),
-      visitId: existing?.visitId,
+      visitId: existing?.visitId ?? widget.prefill?.visitId,
       confirmed: existing?.confirmed ?? true,
       createdAt: existing?.createdAt ?? DateTime.now(),
     );

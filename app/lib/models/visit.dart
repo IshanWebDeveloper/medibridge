@@ -62,6 +62,7 @@ class Visit {
     required this.questions,
     required this.medicines,
     required this.createdAt,
+    this.error = '',
   });
 
   final String id;
@@ -78,6 +79,37 @@ class Visit {
   final List<String> questions;
   final List<PlanMedicine> medicines;
   final DateTime createdAt;
+
+  /// Why the last translation failed; '' when it didn't.
+  final String error;
+
+  /// A copy with only the fields that translating changes.
+  Visit copyWith({
+    String? status,
+    String? summary,
+    List<String>? watchFor,
+    List<String>? questions,
+    List<PlanMedicine>? medicines,
+    String? error,
+  }) {
+    return Visit(
+      id: id,
+      title: title,
+      doctorName: doctorName,
+      visitDate: visitDate,
+      kind: kind,
+      source: source,
+      status: status ?? this.status,
+      localPath: localPath,
+      notes: notes,
+      summary: summary ?? this.summary,
+      watchFor: watchFor ?? this.watchFor,
+      questions: questions ?? this.questions,
+      medicines: medicines ?? this.medicines,
+      createdAt: createdAt,
+      error: error ?? this.error,
+    );
+  }
 
   factory Visit.fromMap(Map<String, dynamic> map, String id) {
     final medicines = (map['medicines'] as List? ?? [])
@@ -98,6 +130,7 @@ class Visit {
       questions: List<String>.from(map['questions'] ?? []),
       medicines: medicines,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      error: map['error'] ?? '',
     );
   }
 
@@ -116,6 +149,7 @@ class Visit {
       'questions': questions,
       'medicines': medicines.map((m) => m.toMap()).toList(),
       'createdAt': Timestamp.fromDate(createdAt),
+      'error': error,
     };
   }
 

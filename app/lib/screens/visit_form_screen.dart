@@ -72,7 +72,8 @@ class _VisitFormScreenState extends ConsumerState<VisitFormScreen> {
       kind: _kind,
       notes: _notes.text.trim(),
       source: old?.source ?? 'manual',
-      status: old?.status ?? 'manual',
+      // Filling in a failed visit by hand makes it "Typed in".
+      status: old?.status == 'failed' ? 'manual' : old?.status ?? 'manual',
       localPath: old?.localPath,
       summary: old?.summary ?? '',
       watchFor: old?.watchFor ?? [],

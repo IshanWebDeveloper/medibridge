@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../models/medication.dart';
 import '../models/visit.dart';
 import '../providers/auth_provider.dart';
 import '../screens/appointment_form_screen.dart';
@@ -117,7 +118,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/medications/new',
-        builder: (context, state) => const MedicationFormScreen(),
+        builder: (context, state) {
+          return MedicationFormScreen(prefill: state.extra as Medication?);
+        },
       ),
       GoRoute(
         path: '/medications/:id/edit',

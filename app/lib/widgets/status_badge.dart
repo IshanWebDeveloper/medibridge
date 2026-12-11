@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Waiting / Ready / Failed / Manual chip for a visit, and Draft for a
-/// scanned medicine. It shows text as well as colour, so it doesn't rely on
-/// colour alone.
+/// Status chip for a visit (To translate / Ready / Failed / Typed in) and a
+/// medicine (Active / Draft). It shows an icon and text as well as colour,
+/// so it doesn't rely on colour alone.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status});
 
@@ -13,27 +13,36 @@ class StatusBadge extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     String label;
+    IconData? icon;
     Color background;
     Color foreground;
     switch (status) {
       case 'ready':
         label = 'Ready';
+        icon = Icons.check_circle;
         background = scheme.primaryContainer;
         foreground = scheme.onPrimaryContainer;
       case 'waiting':
-        label = 'Waiting';
+        label = 'To translate';
+        icon = Icons.schedule;
         background = scheme.tertiaryContainer;
         foreground = scheme.onTertiaryContainer;
       case 'failed':
         label = 'Failed';
+        icon = Icons.error;
         background = scheme.errorContainer;
         foreground = scheme.onErrorContainer;
+      case 'active':
+        label = 'Active';
+        background = scheme.secondaryContainer;
+        foreground = scheme.onSecondaryContainer;
       case 'draft':
         label = 'Draft';
         background = scheme.tertiaryContainer;
         foreground = scheme.onTertiaryContainer;
       default:
-        label = 'Manual';
+        label = 'Typed in';
+        icon = Icons.edit;
         background = scheme.surfaceContainerHighest;
         foreground = scheme.onSurfaceVariant;
     }
@@ -44,10 +53,19 @@ class StatusBadge extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: foreground),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 16, color: foreground),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: foreground),
+          ),
+        ],
       ),
     );
   }
