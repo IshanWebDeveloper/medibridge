@@ -2,7 +2,10 @@
   "name": "medibridge",
   "private": true,
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "seed": "node scripts/seed.mjs populate",
+    "seed:reset": "node scripts/seed.mjs reset",
+    "seed:delete": "node scripts/seed.mjs delete"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
