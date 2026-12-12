@@ -118,6 +118,18 @@ class VisitDetailScreen extends ConsumerWidget {
                 const _Heading('Notes'),
                 Text(visit.notes, style: text.bodyLarge),
               ],
+              if (visit.status == 'manual' &&
+                  visit.notes.isEmpty &&
+                  visit.summary.isEmpty)
+                EmptyView(
+                  icon: Icons.notes,
+                  message:
+                      'No details yet. Add notes such as results or what '
+                      'the doctor said.',
+                  actionLabel: 'Add notes',
+                  actionIcon: Icons.edit,
+                  onAction: () => context.push('/visits/${visit.id}/edit'),
+                ),
               const SizedBox(height: 16),
               if (visit.status == 'waiting') _WaitingSection(visit),
               if (visit.status == 'failed')
