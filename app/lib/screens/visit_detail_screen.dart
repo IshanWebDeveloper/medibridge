@@ -48,6 +48,7 @@ class VisitDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visits = ref.watch(visitsProvider);
+    final translatingId = ref.watch(translateControllerProvider);
 
     return visits.when(
       loading: () => const Scaffold(body: LoadingView()),
@@ -92,7 +93,17 @@ class VisitDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             children: [
               if (visit.localPath != null) ...[
-                _PhotoBox(path: visit.localPath!),
+                _PhotoBox(
+                  path: visit.localPath!,
+                  onRetake: translatingId == visit.id
+                      ? null
+                      : (fromGallery) => _retakePhoto(
+                          context,
+                          ref,
+                          visit,
+                          fromGallery: fromGallery,
+                        ),
+                ),
                 const SizedBox(height: 16),
               ],
               Row(
@@ -150,6 +161,48 @@ class VisitDetailScreen extends ConsumerWidget {
   }
 }
 
+Future<void> _retakePhoto(
+  BuildContext context,
+  WidgetRef ref,
+  Visit visit, {
+  bool fromGallery = false,
+}) async {
+  final hasPlan = visit.summary.isNotEmpty || visit.status == 'manual';
+  if (hasPlan) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Replace the photo?'),
+        content: const Text(
+          'The current plan is removed and you can translate the new photo. '
+          'Medicines you added from it are kept.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Replace'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+  }
+
+  final messenger = ScaffoldMessenger.of(context);
+  final replaced = await ref
+      .read(visitActionsProvider.notifier)
+      .retakePhoto(visit, fromGallery: fromGallery);
+  if (replaced) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Photo replaced. Translate it when ready.')),
+    );
+  }
+}
+
 class _Heading extends StatelessWidget {
   const _Heading(this.text);
 
@@ -169,36 +222,119 @@ class _Heading extends StatelessWidget {
 }
 
 class _PhotoBox extends StatelessWidget {
-  const _PhotoBox({required this.path});
+  const _PhotoBox({required this.path, required this.onRetake});
 
   final String path;
+  final void Function(bool fromGallery)? onRetake;
+
+  void _openFullScreen(BuildContext context, File file) {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => _PhotoViewer(file: file),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final file = File(path);
+    final exists = file.existsSync();
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        height: 200,
-        color: scheme.surfaceContainerHighest,
-        child: file.existsSync()
-            ? Image.file(file, fit: BoxFit.cover, width: double.infinity)
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.description_outlined,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'The photo is on the phone that took it',
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: exists ? () => _openFullScreen(context, file) : null,
+            child: SizedBox(
+              height: 200,
+              child: exists
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Hero(
+                          tag: path,
+                          child: Image.file(file, fit: BoxFit.cover),
+                        ),
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.fullscreen,
+                              color: Colors.white,
+                              semanticLabel: 'View full screen',
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.description_outlined,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'The photo is on the phone that took it',
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Tooltip(
+              message: 'Hold to choose from gallery',
+              child: TextButton.icon(
+                onPressed: onRetake == null ? null : () => onRetake!(false),
+                onLongPress: onRetake == null ? null : () => onRetake!(true),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: const Text('Retake photo'),
               ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _PhotoViewer extends StatelessWidget {
+  const _PhotoViewer({required this.file});
+
+  final File file;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: const Text('Photo'),
+      ),
+      body: InteractiveViewer(
+        maxScale: 5,
+        child: Center(
+          child: Hero(tag: file.path, child: Image.file(file)),
+        ),
       ),
     );
   }
@@ -335,6 +471,15 @@ class _FailedSection extends ConsumerWidget {
               ? () => ref
                     .read(translateControllerProvider.notifier)
                     .translate(visit)
+              : null,
+        ),
+        _FixOption(
+          icon: Icons.photo_camera_outlined,
+          title: 'Retake photo',
+          subtitle:
+              'Take a new photo. Best when the photo was blurry or cut off.',
+          onTap: translatingId == null
+              ? () => _retakePhoto(context, ref, visit)
               : null,
         ),
         _FixOption(

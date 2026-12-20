@@ -42,6 +42,29 @@ class VisitActions extends Notifier<void> {
   void save(Visit visit) => ref.read(firestoreServiceProvider).saveVisit(visit);
 
   void delete(String id) => ref.read(firestoreServiceProvider).deleteVisit(id);
+
+  Future<bool> retakePhoto(Visit visit, {bool fromGallery = false}) async {
+    final photos = ref.read(photoServiceProvider);
+    final path = fromGallery
+        ? await photos.pickFromGallery()
+        : await photos.takePhoto();
+    if (path == null) return false;
+
+    final oldPath = visit.localPath;
+    save(
+      visit.copyWith(
+        localPath: path,
+        status: 'waiting',
+        error: '',
+        summary: '',
+        medicines: [],
+        watchFor: [],
+        questions: [],
+      ),
+    );
+    if (oldPath != null) photos.deletePhoto(oldPath);
+    return true;
+  }
 }
 
 final visitActionsProvider = NotifierProvider<VisitActions, void>(

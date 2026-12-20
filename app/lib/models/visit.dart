@@ -84,6 +84,7 @@ class Visit {
 
   Visit copyWith({
     String? status,
+    String? localPath,
     String? summary,
     List<String>? watchFor,
     List<String>? questions,
@@ -98,7 +99,7 @@ class Visit {
       kind: kind,
       source: source,
       status: status ?? this.status,
-      localPath: localPath,
+      localPath: localPath ?? this.localPath,
       notes: notes,
       summary: summary ?? this.summary,
       watchFor: watchFor ?? this.watchFor,
