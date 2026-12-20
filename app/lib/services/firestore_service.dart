@@ -5,12 +5,9 @@ import '../models/dose_log.dart';
 import '../models/medication.dart';
 import '../models/visit.dart';
 
-/// The only code that talks to Firestore. Everything lives under
-/// users/{uid}, so one security rule protects all of it.
-///
-/// Writes are NOT awaited: offline, the Future only finishes when the server
-/// answers. Firestore saves to the phone's cache straight away, so the
-/// streams (and the screens) update at once and the data syncs later.
+/// The only code that talks to Firestore; all data is under users/{uid}.
+/// Writes are NOT awaited: offline the Future waits for the server, but the
+/// local cache updates at once, so the streams refresh and data syncs later.
 class FirestoreService {
   FirestoreService(this._uid);
 

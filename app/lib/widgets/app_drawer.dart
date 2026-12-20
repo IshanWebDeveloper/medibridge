@@ -18,43 +18,49 @@ class AppDrawer extends ConsumerWidget {
       context.push(path);
     }
 
-    return NavigationDrawer(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 24, 16, 16),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: scheme.primaryContainer,
-                child: Icon(Icons.person, color: scheme.onPrimaryContainer),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      auth.currentName ?? 'MediBridge',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(
-                      auth.currentEmail ?? '',
-                      style: Theme.of(context).textTheme.bodySmall,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) Navigator.of(context).pop();
+      },
+      child: NavigationDrawer(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 24, 16, 16),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(Icons.person, color: scheme.onPrimaryContainer),
                 ),
-              ),
-            ],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        auth.currentName ?? 'MediBridge',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        auth.currentEmail ?? '',
+                        style: Theme.of(context).textTheme.bodySmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        _item(Icons.person_outline, 'Profile', () => open('/profile')),
-        const Divider(indent: 28, endIndent: 28),
-        _item(Icons.logout, 'Log out', () {
-          Navigator.of(context).pop();
-          ref.read(authControllerProvider.notifier).signOut();
-        }),
-      ],
+          _item(Icons.person_outline, 'Profile', () => open('/profile')),
+          const Divider(indent: 28, endIndent: 28),
+          _item(Icons.logout, 'Log out', () {
+            Navigator.of(context).pop();
+            ref.read(authControllerProvider.notifier).signOut();
+          }),
+        ],
+      ),
     );
   }
 
