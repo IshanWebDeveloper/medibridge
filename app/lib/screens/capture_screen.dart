@@ -54,8 +54,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     super.dispose();
   }
 
-  Future<void> _takePhoto() async {
-    final path = await ref.read(photoServiceProvider).takePhoto();
+  Future<void> _takePhoto({bool fromGallery = false}) async {
+    final photos = ref.read(photoServiceProvider);
+    final path = fromGallery
+        ? await photos.pickFromGallery()
+        : await photos.takePhoto();
     if (path == null || !mounted) return;
     setState(() => _photoPath = path);
   }
@@ -118,6 +121,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             children: [
               InkWell(
                 onTap: _takePhoto,
+                onLongPress: () => _takePhoto(fromGallery: true),
                 borderRadius: BorderRadius.circular(16),
                 child: Ink(
                   height: 200,
@@ -138,6 +142,12 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                             Text(
                               'Tap to take a photo',
                               style: text.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              'Hold to choose from gallery',
+                              style: text.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),

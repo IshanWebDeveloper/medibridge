@@ -4,9 +4,18 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 class PhotoService {
-  Future<String?> takePhoto() async {
+  Future<String?> takePhoto() => _pick(ImageSource.camera);
+
+  Future<String?> pickFromGallery() => _pick(ImageSource.gallery);
+
+  void deletePhoto(String path) {
+    final file = File(path);
+    if (file.existsSync()) file.deleteSync();
+  }
+
+  Future<String?> _pick(ImageSource source) async {
     final picked = await ImagePicker().pickImage(
-      source: ImageSource.camera,
+      source: source,
       imageQuality: 70,
       maxWidth: 1600,
     );
