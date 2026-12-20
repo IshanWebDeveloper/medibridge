@@ -86,7 +86,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete this medicine?'),
-        content: const Text('Its reminders will stop.'),
+        content: const Text('Its doses will no longer show on Today.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
