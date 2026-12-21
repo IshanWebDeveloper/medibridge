@@ -2,45 +2,49 @@
 
 Flutter app for MediBridge. It turns a photo of a prescription or lab report into a plain-English action plan: what each medicine is for, how to take it, warning signs to watch for, and questions to ask at the next appointment.
 
-The app talks to Firebase (Auth and Firestore) directly. All AI calls go through the proxy in `../server` (`POST /api/translate`). The app holds no API keys.
+The app talks to Firebase (Auth and Firestore) directly. All AI calls go through the proxy in `../server` (`POST /api/translate`). 
 
 ## Features
 
-- Email and password sign-in and registration (Firebase Auth)
-- Visits: save a visit, view it and edit it, with a status badge such as Waiting
-- Medications: add and edit medicines and their dose times
-- Appointments: add and edit upcoming appointments
-- Today tab, Capture tab and a drawer with Profile, Reminders, Settings, Help, About and Privacy
-- Light and dark theme that follows the system setting
-
-Some screens are still placeholders (Today, Capture and the drawer pages).
+- Sign in and register with email and password (Firebase Auth).
+- Capture: take a photo of a prescription or lab report, or hold the photo box to pick one from the gallery. The visit is saved as "To translate", even offline.
+- Visit detail: Translate sends the photo to the proxy and shows the plain-English plan with each medicine, what to watch for and 3 suggested questions. A medicine whose purpose and side effects come from openFDA says so. If translating fails, you can try again, retake the photo, fill the visit in by hand or delete it. Tap the photo to see it full screen.
+- From a visit, "Add to my medicines" opens the medicine form already filled in, and each suggested question can be added to the next appointment.
+- Visits, Medications and Appointments: add, edit and delete, with search on Visits.
+- Today: a week strip to pick a day, that day's doses grouped by time with Taken and Skipped, past days shown as taken, skipped or missed, and the next appointment.
+- Profile in the drawer (name, email, About, Log out), an offline banner, and light and dark themes that follow the phone's setting.
 
 ## Tech stack
 
-| Concern | Package |
-|---|---|
-| State | `flutter_riverpod` (`Provider`, `StreamProvider`, `NotifierProvider`) |
-| Navigation | `go_router` (bottom tabs in a shell route) |
-| Auth | `firebase_auth` |
-| Data | `cloud_firestore` (offline cache is on by default on Android) |
-| Formatting | `intl` |
+| Concern        | Package                                                               |
+| -------------- | --------------------------------------------------------------------- |
+| State          | `flutter_riverpod` (`Provider`, `StreamProvider`, `NotifierProvider`) |
+| Navigation     | `go_router` (bottom tabs in a shell route)                            |
+| Auth           | `firebase_auth`                                                       |
+| Data           | `cloud_firestore` (offline cache is on by default on Android)         |
+| Proxy calls    | `dio`                                                                 |
+| Photos         | `image_picker`, `path_provider`                                       |
+| Offline banner | `connectivity_plus`                                                   |
+| Week strip     | `table_calendar`                                                      |
+| Formatting     | `intl`                                                                |
 
 ## Project structure
 
 ```
 lib/
   main.dart          app entry, Firebase init, ProviderScope, theme
-  models/            Medication, Appointment, Visit (fromMap / toMap)
-  services/          the only code that imports Firebase (auth, Firestore)
+  models/            Medication, Appointment, Visit, DoseLog (fromMap / toMap)
+  services/          auth, Firestore, the proxy call and photo storage
   providers/         state and actions (Riverpod)
   screens/           one widget per screen, UI only
-  widgets/           shared UI parts (app bar, drawer, form fields, state views)
-  utils/             router, theme, validators, formatters
+  widgets/           shared UI parts (app bar, drawer, week strip, dose and medicine cards, state views)
+  utils/             router, theme, validators, formatters, day schedule
 test/
-  utils_test.dart    unit tests for validators and formatters
+  utils_test.dart    validators and formatters
+  schedule_test.dart building a day's doses from medicines and dose logs
 ```
 
-The app follows MVVM. Screens and widgets only build UI, providers hold state and actions, and services are the only code that talks to Firebase.
+The app follows MVVM. Screens and widgets only build UI, providers hold state and actions, and services are the only code that talks to Firebase or the proxy.
 
 ## Data
 
@@ -50,9 +54,10 @@ All user data lives under the signed-in user:
 users/{uid}/medications/{id}
 users/{uid}/appointments/{id}
 users/{uid}/visits/{id}
+users/{uid}/doseLogs/{id}
 ```
 
-Firestore rules (`../firestore.rules`) only let a user read and write their own `users/{uid}` tree. Writes are not awaited in the UI. The Firestore stream updates the screen, so the app keeps working offline.
+Firestore rules (`../firestore.rules`) only let a user read and write their own `users/{uid}` tree. The UI never awaits a Firestore write. It starts the write and lets the Firestore stream update the screen, so the app keeps working offline. Photos are saved in the app's folder on the phone and are never uploaded to Firebase.
 
 ## Getting started
 
@@ -81,7 +86,7 @@ flutter run --debug
 flutter run --debug -d <device-id>    # pick a device when more than one is connected
 ```
 
-Release mode on a device (no hot reload, real performance, same as the APK):
+Release mode on a device:
 
 ```
 flutter run --release -d <device-id>
@@ -93,8 +98,6 @@ Build the release APK and install it on a connected device:
 flutter build apk --release
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
-
-`flutter install` also installs the last built APK on the selected device. Release mode doesn't run on 32-bit x86 emulators; use a real phone or an x86_64 or arm64 emulator.
 
 ## Checks
 
@@ -135,4 +138,4 @@ You can pass `--email`, `--password` and `--name` instead, for example `pnpm run
 flutter build apk --release
 ```
 
-The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Copy that file to Google Drive to share it.
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`.
